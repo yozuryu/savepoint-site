@@ -2,7 +2,7 @@
 // and the docs reader's own names, platforms and checklist (kept in this browser only).
 import { atom } from 'nanostores';
 
-export type FeatureTab = 'overview' | 'analytics' | 'activity' | 'completions' | 'series' | 'memory';
+export type FeatureTab = 'overview' | 'analytics' | 'activity' | 'completions' | 'series' | 'memory' | 'share';
 export const FEATURE_TABS: { id: FeatureTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'analytics', label: 'Analytics' },
@@ -10,6 +10,7 @@ export const FEATURE_TABS: { id: FeatureTab; label: string }[] = [
     { id: 'completions', label: 'Completions' },
     { id: 'series', label: 'Series' },
     { id: 'memory', label: 'Memory Card' },
+    { id: 'share', label: 'Share cards' },
 ];
 export const activeTab = atom<FeatureTab>('overview');
 

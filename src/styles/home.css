@@ -242,6 +242,13 @@
         .ser-stats b { color: var(--white); font-weight: 600; }
         .ser-stats i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
         /* Memory Card: the year's story picture stands in front of the page, like the other tabs' cards */
+        /* Share cards: story, wide, post and two stickers at their real proportions, laid out straight */
+        .sc-stage .sc { position: absolute; display: block; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8); }
+        .sc-story { left: 0; top: 6.75%; width: 36%; }
+        .sc-wide { left: 39%; top: 6.75%; width: 61%; }
+        .sc-post { left: 39%; top: 54%; width: 23.2%; }
+        .sc-stk { position: absolute; left: 65%; top: 61%; width: 35%; display: flex; justify-content: space-between; }
+        .sc-stk img { width: 46%; height: auto; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .6)); }
         .mc-story { position: absolute; right: 4%; bottom: 0; width: 32%; height: auto; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8); }
         /* Narrow: no room for the overlap, so the card stands alone (the demo link leads to the page itself) */
         @media (max-width: 860px) {
@@ -250,6 +257,12 @@
             .show-shot { display: none; }
             .show-card { position: relative; width: 100%; }
             .mc-story { position: relative; right: auto; display: block; width: min(70%, 300px); margin: 0 auto; }
+            .sc-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+            .sc-stage .sc, .sc-stk { position: static; width: 100%; }
+            .sc-story { grid-row: span 2; }
+            .sc-wide { grid-column: 1 / -1; order: 3; }
+            .sc-stk { align-self: end; justify-content: space-around; }
+            .sc-stk img { width: 44%; }
         }
         @media (max-width: 600px) {
             .ftabs { width: auto; top: calc(env(safe-area-inset-top, 0px) + 70px); padding: 3px; margin-bottom: 22px; }

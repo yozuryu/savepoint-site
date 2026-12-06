@@ -26,6 +26,11 @@ import dActivity from '../assets/shots/d-activity.webp';
 import dSeries from '../assets/shots/d-series.webp';
 import dMemory from '../assets/shots/d-memory.webp';
 import memoryStory from '../assets/shots/memory-story.webp';
+import shareStory from '../assets/shots/share-story.webp';
+import sharePost from '../assets/shots/share-post.webp';
+import shareWide from '../assets/shots/share-wide.webp';
+import shareStk1 from '../assets/shots/share-stk-1.webp';
+import shareStk2 from '../assets/shots/share-stk-2.webp';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const icon = (f: string) => base + 'assets/' + f;
@@ -46,7 +51,7 @@ const jsonLd = [{
     license: 'https://opensource.org/licenses/MIT',
     isAccessibleForFree: true,
     sameAs: [TEMPLATE],
-    featureList: ['RetroAchievements, Steam and Xbox in one place', 'Play sessions and analytics', 'Completions timeline', 'Series across platforms', 'Installs as a phone app', 'Free hosting on GitHub Pages'],
+    featureList: ['RetroAchievements, Steam and Xbox in one place', 'Play sessions and analytics', 'Completions timeline', 'Series across platforms', 'Share cards for any game', 'Installs as a phone app', 'Free hosting on GitHub Pages'],
 }];
 const sizesWide = '(max-width: 900px) 100vw, 700px';
 const sizesCell = '(max-width: 600px) 0px, (max-width: 960px) 50vw, 400px';
@@ -198,6 +203,27 @@ const sizesCell = '(max-width: 600px) 0px, (max-width: 960px) 50vw, 400px';
                     <div class="show-stage">
                         <Image class="show-shot" src={dMemory} alt="The Memory Card page on desktop" widths={[700, 1100]} sizes={sizesWide} />
                         <Image class="mc-story" src={memoryStory} alt="The year's story picture, as it's shared" widths={[300, 500, 700]} sizes="(max-width: 860px) 70vw, 240px" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="fpanel" id="ft-share" role="tabpanel" aria-label="Share cards" hidden>
+                <div class="show">
+                    <div class="show-copy">
+                        <span class="tag" style="color:var(--gold)">Share cards</span>
+                        <h3>Any game, as a picture</h3>
+                        <p>Tap share on any game and Savepoint draws it as a card from your own data: in progress, beaten or completed, each in its own colour.</p>
+                        <p>Pick a story, a post, a wide link preview or a sticker, and send it straight from your phone. One unlock, an Analytics period, your finished games and your week come as cards too.</p>
+                        <a class="show-demo" href="#demo" data-demo="completions/">Share your finished games in the live demo <Fragment set:html={arrow} /></a>
+                    </div>
+                    <div class="show-stage sc-stage">
+                        <Image class="sc sc-story" src={shareStory} alt="A story card: a perfect Steam game over its cover art" widths={[300, 500, 700]} sizes="(max-width: 860px) 48vw, 260px" />
+                        <Image class="sc sc-wide" src={shareWide} alt="A wide card: a mastered RetroAchievements game with its badges" widths={[400, 700, 1000]} sizes="(max-width: 860px) 92vw, 420px" />
+                        <Image class="sc sc-post" src={sharePost} alt="A post card: the achievement that ended a beaten game" widths={[300, 500]} sizes="(max-width: 860px) 48vw, 170px" />
+                        <div class="sc-stk">
+                            <Image src={shareStk1} alt="A round stamp sticker for a perfect game" widths={[200, 400]} sizes="120px" />
+                            <Image src={shareStk2} alt="A progress ring sticker for a game in progress" widths={[200, 400]} sizes="120px" />
+                        </div>
                     </div>
                 </div>
             </div>
