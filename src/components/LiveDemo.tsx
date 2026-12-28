@@ -35,7 +35,8 @@ function Frame({ url, title, className, style }: { url: string; title: string; c
     </>;
 }
 
-export default function LiveDemo() {
+/** `children`: a heading and text to stand above the page switch, beside the phone on a wide screen. */
+export default function LiveDemo({ children }: { children?: React.ReactNode }) {
     const body = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
     const phoneScreen = useRef<HTMLDivElement>(null), deskScreen = useRef<HTMLDivElement>(null);
     const reduced = useReduced();
@@ -89,6 +90,7 @@ export default function LiveDemo() {
     return (
         <div className={'demo-body' + (device === 'phone' ? ' is-phone' : '') + (out ? ' out' : '')} ref={body}>
             <div className="demo-bar">
+                {children && <div className="demo-intro">{children}</div>}
                 <Pills label="Page" items={PAGES} value={page} onChange={setPage} />
                 <Pills label="Device" className="seg" items={DEVICES} value={device} onChange={switchTo} />
             </div>

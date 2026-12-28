@@ -1,0 +1,146 @@
+---
+// Savepoint v27: the new design (the hub's Preview build) beside the old one. Shots and clips are of the author's own
+// hub, 28 Dec 2026, with the names of ending achievements blurred. RetroAchievements leaves out the three newest games, and
+// the phone's Completions is as of May 2025, so each opens on a game with good art.
+import { getImage, Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import Compare from '../components/Compare';
+import LiveDemo from '../components/LiveDemo';
+import { TEMPLATE } from '../lib/hub';
+import '../styles/home.css';
+import '../styles/flat.css';
+import '../styles/v27.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const icon = (f: string) => base + 'assets/' + f;
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/v27/*.webp', { eager: true });
+const shot = (n: string) => files[`../assets/v27/${n}.webp`].default;
+const pic = async (n: string) => {
+    const widths = n[0] === 'p' ? [450, 900] : [960, 1600, 2160];
+    const all = await Promise.all(widths.map(width => getImage({ src: shot(n), width, format: 'webp', quality: 82 })));
+    return { src: all[1].src, srcset: all.map((x, i) => `${x.src} ${widths[i]}w`).join(', ') };
+};
+const STEAM = (id: number) => `https://cdn.akamai.steamstatic.com/steam/apps/${id}/library_hero.jpg`;
+const SGDB = (id: string, thumb = false) => `https://cdn2.steamgriddb.com/${thumb ? 'hero_thumb' : 'hero'}/${id}.jpg`;
+// The row's small pictures: crops of Steam's own art, and SteamGridDB's thumbnail by link (their terms don't allow copies)
+const ART: Record<string, string> = { ra: SGDB('1d60e7b563919b58c33441f825b64bd1', true) };
+const PAGES: [string, string, string[]][] = [
+    ['hub', 'Hub', ['The game you\'re playing fills the top, with its logo, time and progress.', 'Your other games wait in a row under it. Tap one and it takes over.', 'Next up and the backlog show each game\'s own art.']],
+    ['ra', 'RetroAchievements', ['Opens on the game you played last.', 'Four plain numbers take the place of a stack of boxes.', 'Recent games sit on a shelf you can swipe.']],
+    ['lib', 'Steam library', ['Recent and Progress are one Library now.', 'Covers come first. The list is still one tap away.', 'The game closest to done leads.']],
+    ['act', 'Activity', ['The last 14 days lead the page: one big number and a bar for each day.', 'A big date and the game\'s banner make each day easy to find.', 'Sessions keep their place on the 24-hour line.']],
+    ['cmp', 'Completions', ['A finished game opens the page.', 'Every year is one tap away.', 'Tap any other game and it takes the big spot.']],
+    ['an', 'Analytics', ['Hours and unlocks up front, over the game you played most.', 'Six weekly columns in place of thirty thin bars.', 'Tap a column to see what you played that week.']],
+    ['ser', 'Series', ['The series you played last leads, with its games in a row.', 'Shorter cards, with the percentage where you can see it.', 'Sub-series are named right on the card.']],
+    ['game', 'Game page', ['The game\'s own art and logo, where a small banner used to be.', 'The numbers sit on one line, out of their boxes.', 'Achievements are a clean list with bigger text.']],
+];
+const pages = await Promise.all(PAGES.map(async ([id, label, points]) => {
+    const [po, pn, dO, dn] = await Promise.all([`p-${id}-old`, `p-${id}-new`, `d-${id}-old`, `d-${id}-new`].map(pic));
+    return { id, label, points, art: ART[id] ?? shot('art-' + id).src, phone: { old: po, new: pn }, desktop: { old: dO, new: dn } };
+}));
+const CONSOLES = [
+    { id: 'lib', name: 'Steam', icon: 'icon-steam.png', art: STEAM(1085180), pos: '70% 30%' },
+    { id: 'ra', name: 'RetroAchievements', icon: 'icon-ra.png', art: SGDB('1d60e7b563919b58c33441f825b64bd1'), pos: '56% 50%' },
+    { id: 'xb', name: 'Xbox', icon: 'icon-xbox.png', art: 'https://store-images.s-microsoft.com/image/apps.26404.13670972585585116.5b5512d0-c8b1-428b-b385-2365d0522100.6b9134f6-ef5d-4743-ab6e-1e38608010b6?w=1200', pos: '50% 30%' },
+];
+const CLIPS = [
+    ['rail', 'Switch games in place', 'Every game you\'re playing is one tap away at the top of the hub.', 'The hub on a phone: tapping through the games being played changes the art, logo and numbers at the top'],
+    ['shrink', 'Headers fold as you read', 'A game\'s art shrinks to a slim bar, so the achievements get the whole screen.', 'A game page: scrolling folds the big art into a slim bar with the name and progress'],
+    ['pull', 'Pull down for new saves', 'The save crystal comes together, checks, and tells you what it found.', 'Pulling a page down: the save crystal assembles, checks for new data and the page slides back'],
+];
+const ALSO = [
+    ['Art for games that never had any', 'Pick key art, covers and logos from SteamGridDB in the admin panel.'],
+    ['Days in a row', 'Played the same game three days running? The log says so.'],
+    ['Comebacks', 'Games you returned to show how long you were away.'],
+    ['It checks when you come back', 'Open the app again after a while and it looks for new saves by itself.'],
+    ['Filters you can hit', 'Filters, search and dropdowns are taller and match on every page.'],
+    ['Nothing pops in', 'Pictures and lists fade in, bars grow, and buttons give under your finger.'],
+];
+const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>';
+---
+<Base title="Savepoint v27: the new design beside the old one" section="v27" ogImage="assets/v27/og.jpg" flat
+    description="Savepoint v27 puts your games' own art first on every page. Compare the old and new design of the hub, consoles, Activity, Completions, Analytics and Series, then try it live.">
+<link slot="head" rel="preload" as="image" href={STEAM(1451810)} fetchpriority="high">
+<main>
+    <section class="v27-top">
+        <div class="v27-bg"><img src={STEAM(1451810)} alt="" fetchpriority="high" /></div>
+        <div class="wrap"><div class="v27-hd">
+            <p class="v27-ver">Savepoint <b>v27.0.0</b></p>
+            <h1>Your games come first</h1>
+            <p class="lede">Every page now opens on something you've played. Drag the line across your screen to see what changed.</p>
+            <div class="cta">
+                <a class="btn btn-primary" href="#try">Try it live</a>
+                <a class="btn btn-ghost" href="#better">What got better</a>
+            </div>
+        </div></div>
+    </section>
+
+    <Compare client:load pages={pages} />
+
+    <section class="v27-s" id="better">
+        <div class="wrap reveal"><h2>Every console opens on a game</h2><p class="sub">The top of each page used to be your name and a row of numbers.</p></div>
+        <div class="cons">
+            {CONSOLES.map((c, i) => <div class="reveal" style={`--d:${i * 80}ms`}>
+                <img class="bg" src={c.art} alt="" loading="lazy" style={`object-position:${c.pos}`} />
+                <h3><img src={icon(c.icon)} alt="" width="30" height="30" />{c.name}</h3>
+                <div class="ph o"><Image src={shot(`p-${c.id}-old`)} alt={`The ${c.name} page in the old design`} widths={[180, 360]} sizes="(max-width: 900px) 120px, 10vw" /><span>Old</span></div>
+                <div class="ph n"><Image src={shot(`p-${c.id}-new`)} alt={`The ${c.name} page in the new design`} widths={[300, 450, 740]} sizes="(max-width: 900px) 220px, 18vw" /><span>New</span></div>
+            </div>)}
+        </div>
+    </section>
+
+    <section class="v27-s">
+        <div class="wrap reveal"><h2>One bar goes everywhere</h2><p class="sub">The old one on a computer only led back to the hub. Now every page and console is in reach.</p></div>
+        <div class="bars reveal"><div class="wrap">
+            <div class="r"><b>Old</b><Image src={shot('bar-old')} alt="Old top bar: Savepoint, Yozuryu, Activity" widths={[1100, 1830]} sizes="1100px" /></div>
+            <div class="r"><b>New</b><Image src={shot('bar-new')} alt="New top bar: Home, Activity, Completions, Analytics, Series and the three consoles" widths={[1100, 1830]} sizes="1100px" /></div>
+            <div class="phn"><b>Phone</b>
+                <div><p>Old</p><Image src={shot('tabs-old')} alt="Old bottom bar: Home, Profile, Activity, Done, Stats" widths={[450, 900]} sizes="(max-width: 900px) 100vw, 500px" /></div>
+                <div><p>New</p><Image src={shot('tabs-new')} alt="New bottom bar: Home, Consoles, Activity, Completions, Analytics, with brighter labels" widths={[450, 900]} sizes="(max-width: 900px) 100vw, 500px" /></div>
+            </div>
+        </div></div>
+    </section>
+
+    <section class="v27-s"><div class="wrap">
+        <h2 class="reveal">It moves with your finger</h2>
+        <div class="clips">
+            {CLIPS.map(([id, title, text, label], i) => <figure class="reveal" style={`--d:${i * 80}ms`}>
+                <div class="v"><video src={`${base}assets/v27/${id}.mp4`} poster={`${base}assets/v27/${id}.webp`} width="540" height="1170" muted loop playsinline preload="none" aria-label={label}></video></div>
+                <figcaption><h3>{title}</h3><p>{text}</p></figcaption>
+            </figure>)}
+        </div>
+    </div></section>
+
+    <section class="v27-s"><div class="wrap">
+        <h2 class="reveal">And the smaller things</h2>
+        <dl class="also">{ALSO.map(([t, d]) => <div class="reveal"><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+    </div></section>
+
+    <section class="v27-try" id="try">
+        <div class="v27-bg"><img src={STEAM(1085180)} alt="" loading="lazy" /></div>
+        <div class="wrap"><LiveDemo client:visible>
+            <h2>Flip the switch yourself</h2>
+            <p>This is a real hub, running live. Tap <span class="pv-btn"><Fragment set:html={flask} />Preview</span> at the top of it to turn v27 on, then open any page. Tap it again to go back.</p>
+        </LiveDemo></div>
+    </section>
+
+    <div class="wrap v27-end reveal">
+        <div><h2>Already have a Savepoint?</h2><p>v27 is in the template, behind the same Preview button. Get the latest update and tap it on your hub. The old design stays until you do.</p></div>
+        <div class="cta"><a class="btn btn-primary" href={base + 'docs/updates/'}>Get the update</a><a class="btn btn-ghost" href={TEMPLATE + '/generate'}>Start from scratch</a></div>
+    </div>
+</main>
+</Base>
+
+<script>
+    // Clips play only while they're on screen; under reduced motion they wait for a tap
+    const clips = document.querySelectorAll<HTMLVideoElement>('.clips video');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) clips.forEach(v => (v.controls = true));
+    else {
+        const io = new IntersectionObserver(es => es.forEach(e => {
+            const v = e.target as HTMLVideoElement;
+            if (e.isIntersecting) v.play().catch(() => { v.controls = true; }); else v.pause();
+        }), { threshold: .35 });
+        clips.forEach(v => io.observe(v));
+    }
+</script>

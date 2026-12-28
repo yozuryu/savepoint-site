@@ -13,7 +13,7 @@ npm run build     # type check, then the static site in dist/
 npm run preview   # serve dist/
 ```
 
-- `src/pages/index.astro`: landing page; `src/pages/v2.astro`: the new design beside the old one (shots in `src/assets/v2/`, clips in `public/assets/v2/`); `src/pages/docs/`: the setup guide (`index.astro`) and one MDX page per guide (listed in `src/lib/guides.ts`)
+- `src/pages/index.astro`: landing page; `src/pages/v27.astro`: the new design beside the old one (shots in `src/assets/v27/`, clips in `public/assets/v27/`), and the first page in the site's new look (`src/styles/flat.css`, turned on with `flat` on `Base.astro`); `src/pages/docs/`: the setup guide (`index.astro`) and one MDX page per guide (listed in `src/lib/guides.ts`)
 - `src/layouts/Base.astro`: head and SEO tags (title, description, canonical, Open Graph, JSON-LD), nav, footer; `Docs.astro`: the docs rail and pager
 - `src/components/`: React islands (hero feed, feature showcases, live demo, save point; `docs/` for the setup helpers)
 - `src/lib/`: the live hub's data (`hub.ts`), the Analytics port (`analytics.ts`), fallbacks shown before live data arrives, shared island state (`stores.ts`)

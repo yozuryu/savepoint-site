@@ -8,12 +8,14 @@ interface Props {
     title: string;
     description: string;
     /** Shown in the nav as the current section */
-    section?: 'home' | 'docs' | 'v2';
+    section?: 'home' | 'docs' | 'v27';
     ogImage?: string;
     jsonLd?: Record<string, unknown>[];
     type?: 'website' | 'article';
+    /** The new look (styles/flat.css): game art and flat rows, no glows. v27 is the first page in it */
+    flat?: boolean;
 }
-const { title, description, section = 'home', ogImage = 'assets/og.jpg', jsonLd = [], type = 'website' } = Astro.props;
+const { title, description, section = 'home', ogImage = 'assets/og.jpg', jsonLd = [], type = 'website', flat = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const image = new URL(base + ogImage, Astro.site).href;
@@ -24,14 +26,14 @@ const ld = [
 ];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" class={flat ? 'flat' : undefined}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{title}</title>
     <meta name="description" content={description}>
     <link rel="canonical" href={canonical}>
-    <meta name="theme-color" content="#0b0f15">
+    <meta name="theme-color" content={flat ? '#10141b' : '#0b0f15'}>
     <meta name="color-scheme" content="dark">
     <meta property="og:site_name" content="Savepoint">
     <meta property="og:type" content={type}>
@@ -58,7 +60,7 @@ const ld = [
     <slot name="head" />
 </head>
 <body>
-<div class="sky" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div><div class="glow c"></div><div class="glow d"></div><div class="glow e"></div></div>
+{!flat && <div class="sky" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div><div class="glow c"></div><div class="glow d"></div><div class="glow e"></div></div>}
 
 <header class="nav">
     <div class="wrap">
@@ -67,7 +69,7 @@ const ld = [
             <a href={base + '#features'}>Features</a>
             <a href={base + '#demo'}>Live demo</a>
             <a href={base + '#how'}>How it works</a>
-            <a href={base + 'v2/'} aria-current={section === 'v2' ? 'page' : undefined}>v2</a>
+            <a href={base + 'v27/'} aria-current={section === 'v27' ? 'page' : undefined}>v27</a>
             <a href={base + 'docs/'} aria-current={section === 'docs' ? 'page' : undefined}>Docs</a>
         </nav>
         {section === 'docs'
@@ -84,7 +86,7 @@ const ld = [
 <footer class="footer">
     <div class="wrap">
         <a class="brand" href={base} style="font-size:17px"><img src={base + 'assets/favicon.svg'} alt="" width="24" height="24" style="width:24px;height:24px">Savepoint</a>
-        <a href={base + 'v2/'}>What's new in v2</a>
+        <a href={base + 'v27/'}>What's new in v27</a>
         <a href={base + 'docs/'}>Docs</a>
         <a href={TEMPLATE}>Template on GitHub</a>
         <a href={TEMPLATE + '/blob/main/LICENSE'}>MIT license</a>

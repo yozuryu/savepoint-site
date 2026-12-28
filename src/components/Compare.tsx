@@ -1,103 +1,147 @@
-// The old design beside the new one, page by page. A desktop shot (and a phone shot on a narrow screen) is one
-// picture with a line to drag across it: old on the left, new on the right. A phone shot on a wide screen has room
-// for both, side by side.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Pills from './Pills';
-import { useSeen } from '../lib/hooks';
+// The old design beside the new one, page by page: one screenshot across the whole window with a line to drag over it,
+// old on the left, new on the right, and a row of games under it to pick the page. Screens up to 700px get the phone shots.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { reducedMotion } from '../lib/hub';
 
-type Device = 'phone' | 'desktop';
 interface Pic { src: string; srcset: string }
-export interface ComparePage { id: string; label: string; points: string[]; phone: { old: Pic; new: Pic }; desktop: { old: Pic; new: Pic } }
+type Shots = { old: Pic; new: Pic };
+export interface ComparePage { id: string; label: string; points: string[]; art: string; phone: Shots; desktop: Shots }
 
-const DEVICES = [
-    { id: 'phone' as const, label: <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" /></svg>Phone</> },
-    { id: 'desktop' as const, label: <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>Desktop</> },
-];
-const useBefore = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+const PHONE = '(max-width: 700px)', REST = 42;
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-function Wipe({ page, device, x, setX }: { page: ComparePage; device: Device; x: number; setX: (x: number) => void }) {
-    const box = useRef<HTMLDivElement>(null);
-    const [drag, setDrag] = useState(false);
-    const start = useRef<{ x: number; y: number } | null>(null);
-    const p = page[device], sizes = device === 'phone' ? '340px' : '(max-width: 1220px) 100vw, 1180px';
-    const at = (e: React.PointerEvent | React.MouseEvent) => {
-        const r = box.current!.getBoundingClientRect();
-        setX(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)));
-    };
-    const end = () => { start.current = null; setDrag(false); };
-    const key = (e: React.KeyboardEvent) => {
-        const to = ({ ArrowLeft: x - 5, ArrowRight: x + 5, Home: 0, End: 100 } as Record<string, number>)[e.key];
-        if (to == null) return;
-        e.preventDefault();
-        setX(Math.min(100, Math.max(0, to)));
-    };
+/** Downloads a page's two shots, in the size this screen will use, so picking it never shows a gap. */
+const loaded = new Map<string, Promise<unknown>>();
+const load = (p: ComparePage) => {
+    const d = matchMedia(PHONE).matches ? 'phone' : 'desktop', key = p.id + d;
+    if (!loaded.has(key)) loaded.set(key, Promise.all([p[d].old, p[d].new].map(pic => {
+        const i = new Image();
+        i.sizes = '100vw'; i.srcset = pic.srcset; i.src = pic.src;
+        return i.decode().catch(() => { loaded.delete(key); });
+    })));
+    return loaded.get(key)!;
+};
+
+function Shot({ page, v }: { page: ComparePage; v: 'old' | 'new' }) {
     return (
-        <div className={'wipe ' + device + (drag ? ' drag' : '')} ref={box} style={{ '--x': x + '%' } as React.CSSProperties}
-            // touch-action is pan-y, so an up or down swipe scrolls the page; the line only follows once a move is clearly sideways
-            onPointerDown={e => { if (!e.button) start.current = { x: e.clientX, y: e.clientY }; }}
-            onPointerMove={e => {
-                const s = start.current;
-                if (!s) return;
-                if (!drag) {
-                    const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y);
-                    if (dx < 5 || dx < dy) return;
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    setDrag(true);
-                }
-                at(e);
-            }}
-            onPointerUp={end} onPointerCancel={end} onPointerLeave={() => { if (!drag) start.current = null; }} onClick={at}>
-            <img key={'n' + page.id + device} src={p.new.src} srcSet={p.new.srcset} sizes={sizes} alt={`${page.label} in the new design, ${device}`} draggable={false} />
-            <img key={'o' + page.id + device} className="was" src={p.old.src} srcSet={p.old.srcset} sizes={sizes} alt={`${page.label} in the old design, ${device}`} draggable={false} />
-            <span className="wipe-t l" aria-hidden="true">Old</span><span className="wipe-t r" aria-hidden="true">New</span>
-            <div className="wipe-h" role="slider" tabIndex={0} aria-label="How much of the old design to show" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(x)} onKeyDown={key}>
-                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M15 6l6 6-6 6" /></svg></i>
-            </div>
-        </div>
+        <picture className={v}>
+            <source media={PHONE} srcSet={page.phone[v].srcset} sizes="100vw" />
+            <img src={page.desktop[v].src} srcSet={page.desktop[v].srcset} sizes="100vw" alt={`${page.label} in the ${v} design`} draggable={false} />
+        </picture>
     );
 }
 
 export default function Compare({ pages }: { pages: ComparePage[] }) {
-    const root = useRef<HTMLDivElement>(null);
+    const box = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
     const [id, setId] = useState(pages[0].id);
-    const [device, setDevice] = useState<Device>('desktop');
-    const [wide, setWide] = useState(true);
-    // The line starts almost at the right edge (old), sweeps left to show the whole new
-    // page, then settles near the middle. Any touch in between stops it
-    const [x, setX] = useState(94);
-    const seen = useSeen(root, '0px 0px -30% 0px');
-    useBefore(() => {
-        const m = matchMedia('(min-width: 861px)'), f = () => setWide(m.matches);
-        f(); if (!m.matches) setDevice('phone');
-        m.addEventListener('change', f);
-        return () => m.removeEventListener('change', f);
-    }, []);
-    useEffect(() => {
-        if (!seen) return;
-        const a = setTimeout(() => setX(v => (v === 94 ? 4 : v)), 500);
-        const b = setTimeout(() => setX(v => (v === 4 ? 45 : v)), 2600);
-        return () => { clearTimeout(a); clearTimeout(b); };
-    }, [seen]);
+    // The page on screen, and for a moment the one fading in over it
+    const [layers, setLayers] = useState([{ k: 0, id: pages[0].id }]);
+    const [line, setLine] = useState({ x: 94, ms: 0 });
+    const [drag, setDrag] = useState(false);
+    const run = useRef(0);          // the newest pick: an older one still loading or fading stops
+    const held = useRef(false);     // a hand on the line stops its own moves
+    const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
     const page = pages.find(p => p.id === id)!;
-    const pair = device === 'phone' && wide;
+
+    // First time on screen the line sweeps from old to new and settles; meanwhile the other pages load, one after another
+    useEffect(() => {
+        const el = box.current!;
+        let on = true;
+        const io = new IntersectionObserver(async ([e]) => {
+            if (!e.isIntersecting) return;
+            io.disconnect();
+            const mine = run.current, free = () => on && !held.current && run.current === mine;
+            if (reducedMotion()) setLine({ x: 50, ms: 0 });
+            else {
+                await wait(450);
+                if (free()) setLine({ x: 5, ms: 1300 });
+                await wait(1700);
+                if (free()) setLine({ x: 44, ms: 900 });
+            }
+            if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+            for (const p of pages.slice(1)) { if (!on) return; await load(p); }
+        }, { threshold: .6 });
+        io.observe(el);
+        return () => { on = false; io.disconnect(); };
+    }, [pages]);
+
+    const pick = useCallback(async (p: ComparePage, btn: HTMLElement) => {
+        const me = ++run.current;
+        held.current = false;
+        setId(p.id);
+        const r = rail.current!;
+        if (r.scrollWidth > r.clientWidth) r.scrollTo({ left: btn.offsetLeft - (r.clientWidth - btn.offsetWidth) / 2, behavior: reducedMotion() ? 'auto' : 'smooth' });
+        await load(p);
+        if (me !== run.current) return;
+        setLayers(l => [...l, { k: me, id: p.id }]);
+        if (!reducedMotion()) {
+            setLine({ x: 96, ms: 0 });
+            await wait(220);
+            if (me === run.current && !held.current) setLine({ x: REST, ms: 1100 });
+        }
+        await wait(340);
+        if (me === run.current) setLayers(l => l.filter(x => x.k === me));
+    }, []);
+
+    const at = (e: React.PointerEvent | React.MouseEvent) => {
+        const r = box.current!.getBoundingClientRect();
+        return Math.min(98, Math.max(2, ((e.clientX - r.left) / r.width) * 100));
+    };
+    const end = () => { if (drag) setDrag(false); else start.current = null; };
+    const key = (e: React.KeyboardEvent) => {
+        const now = line.x, to = ({ ArrowLeft: now - 5, ArrowRight: now + 5, Home: 2, End: 98 } as Record<string, number>)[e.key];
+        if (to == null) return;
+        e.preventDefault();
+        held.current = true;
+        setLine({ x: Math.min(98, Math.max(2, to)), ms: 120 });
+    };
+
     return (
-        <div className={'cmpr' + (device === 'phone' ? ' is-phone' : '')} ref={root}>
-            <div className="cmpr-bar">
-                <Pills label="Page" items={pages.map(p => ({ id: p.id, label: p.label }))} value={id} onChange={setId} />
-                <Pills label="Device" className="seg" items={DEVICES} value={device} onChange={setDevice} />
-            </div>
-            <div className="cmpr-main">
-                {pair
-                    ? <div className="pair">{(['old', 'new'] as const).map(v => <figure key={v} className={v}>
-                        <figcaption>{v === 'old' ? 'Old' : 'New'}</figcaption>
-                        <img key={page.id} src={page.phone[v].src} srcSet={page.phone[v].srcset} sizes="340px" alt={`${page.label} in the ${v} design, phone`} />
-                    </figure>)}</div>
-                    : <Wipe page={page} device={device} x={x} setX={setX} />}
-                <div className="cmpr-notes" key={page.id}>
-                    <h3>{page.label}</h3>
-                    <ul>{page.points.map(t => <li key={t}>{t}</li>)}</ul>
+        <div className="win">
+            <div className={'wipe' + (drag ? ' drag' : '')} ref={box}
+                style={{ '--x': line.x + '%', transition: line.ms ? `--x ${line.ms}ms cubic-bezier(.6, 0, .15, 1)` : 'none' } as React.CSSProperties}
+                // touch-action is pan-y, so an up or down swipe scrolls the page; the line only follows a move that is clearly sideways
+                onPointerDown={e => { if (!e.button) start.current = { x: e.clientX, y: e.clientY, moved: false }; }}
+                onPointerMove={e => {
+                    const s = start.current;
+                    if (!s || (!drag && s.moved)) return;
+                    if (!drag) {
+                        const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y);
+                        if (dx < 5 || dx < dy) return;
+                        s.moved = held.current = true;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setDrag(true);
+                    }
+                    setLine({ x: at(e), ms: 0 });
+                }}
+                onPointerUp={() => { if (drag) setDrag(false); }} onPointerCancel={() => { setDrag(false); start.current = null; }} onPointerLeave={end}
+                onClick={e => {
+                    const s = start.current;
+                    start.current = null;
+                    if (!s || s.moved) return;
+                    held.current = true;
+                    setLine({ x: at(e), ms: 350 });
+                }}>
+                {layers.map((l, i) => {
+                    const p = pages.find(q => q.id === l.id)!;
+                    return <div className={'layer' + (l.k ? ' in' : '')} key={l.k} aria-hidden={i < layers.length - 1 || undefined}><Shot page={p} v="new" /><Shot page={p} v="old" /></div>;
+                })}
+                {/* Each word is cut by the line like its picture, so it never names the wrong side */}
+                <div className="word old" aria-hidden="true"><b>Old</b></div><div className="word new" aria-hidden="true"><b>New</b></div>
+                <div className="line" role="slider" tabIndex={0} aria-label="How much of the old design to show" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(line.x)} onKeyDown={key}>
+                    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M15 6l6 6-6 6" /></svg></i>
                 </div>
             </div>
+            <div className="dock"><div className="wrap">
+                <div className="rail" ref={rail} role="group" aria-label="Page">
+                    {pages.map(p => (
+                        <button key={p.id} type="button" aria-pressed={p.id === id} onPointerEnter={() => load(p)} onClick={e => { if (p.id !== id) pick(p, e.currentTarget); }}>
+                            <span><img src={p.art} alt="" loading="lazy" draggable={false} /></span>{p.label}
+                        </button>
+                    ))}
+                </div>
+                <ul className="pts" key={page.id} aria-live="polite">{page.points.map(t => <li key={t}>{t}</li>)}</ul>
+            </div></div>
         </div>
     );
 }
