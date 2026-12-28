@@ -8,7 +8,7 @@ interface Props {
     title: string;
     description: string;
     /** Shown in the nav as the current section */
-    section?: 'home' | 'docs';
+    section?: 'home' | 'docs' | 'v2';
     ogImage?: string;
     jsonLd?: Record<string, unknown>[];
     type?: 'website' | 'article';
@@ -67,6 +67,7 @@ const ld = [
             <a href={base + '#features'}>Features</a>
             <a href={base + '#demo'}>Live demo</a>
             <a href={base + '#how'}>How it works</a>
+            <a href={base + 'v2/'} aria-current={section === 'v2' ? 'page' : undefined}>v2</a>
             <a href={base + 'docs/'} aria-current={section === 'docs' ? 'page' : undefined}>Docs</a>
         </nav>
         {section === 'docs'
@@ -83,6 +84,7 @@ const ld = [
 <footer class="footer">
     <div class="wrap">
         <a class="brand" href={base} style="font-size:17px"><img src={base + 'assets/favicon.svg'} alt="" width="24" height="24" style="width:24px;height:24px">Savepoint</a>
+        <a href={base + 'v2/'}>What's new in v2</a>
         <a href={base + 'docs/'}>Docs</a>
         <a href={TEMPLATE}>Template on GitHub</a>
         <a href={TEMPLATE + '/blob/main/LICENSE'}>MIT license</a>
