@@ -40,7 +40,7 @@ const pages = await Promise.all(PAGES.map(async ([id, label, points]) => {
     return { id, label, points, art: ART[id] ?? shot('art-' + id).src, phone: { old: po, new: pn }, desktop: { old: dO, new: dn } };
 }));
 const CONSOLES = [
-    { id: 'lib', name: 'Steam', icon: 'icon-steam.png', art: STEAM(1085180), pos: '70% 30%' },
+    { id: 'lib', name: 'Steam', icon: 'icon-steam.png', art: STEAM(388800), pos: '79% 50%' },
     { id: 'ra', name: 'RetroAchievements', icon: 'icon-ra.png', art: SGDB('1d60e7b563919b58c33441f825b64bd1'), pos: '56% 50%' },
     { id: 'xb', name: 'Xbox', icon: 'icon-xbox.png', art: 'https://store-images.s-microsoft.com/image/apps.26404.13670972585585116.5b5512d0-c8b1-428b-b385-2365d0522100.6b9134f6-ef5d-4743-ab6e-1e38608010b6?w=1200', pos: '50% 30%' },
 ];
@@ -118,7 +118,7 @@ const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     </div></section>
 
     <section class="v27-try" id="try">
-        <div class="v27-bg"><img src={STEAM(1085180)} alt="" loading="lazy" /></div>
+        <div class="v27-bg"><img src={STEAM(388800)} alt="" loading="lazy" /></div>
         <div class="wrap"><LiveDemo client:visible>
             <h2>Flip the switch yourself</h2>
             <p>This is a real hub, running live. Tap <span class="pv-btn"><Fragment set:html={flask} />Preview</span> at the top of it to turn v27 on, then open any page. Tap it again to go back.</p>
