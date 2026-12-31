@@ -21,32 +21,38 @@ const PAGES = [
     { id: 'completions/', label: 'Completions' },
     { id: 'series/', label: 'Series' },
 ];
+const PAGES_NEW = [...PAGES, { id: 'memory-card/', label: 'Memory Card' }];
 const DEVICES = [
     { id: 'phone' as const, label: <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" /></svg>Phone</> },
     { id: 'desktop' as const, label: <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>Desktop</> },
 ];
 
-function Frame({ url, title, className, style }: { url: string; title: string; className?: string; style?: React.CSSProperties }) {
+function Frame({ url, title, className, style, onReady }: { url: string; title: string; className?: string; style?: React.CSSProperties; onReady?: () => void }) {
     const [loaded, setLoaded] = useState(false);
     useEffect(() => setLoaded(false), [url]);
     return <>
         <div className={'loading' + (loaded ? ' gone' : '')} aria-hidden="true" />
-        <iframe title={title} src={url || undefined} className={className} style={style} onLoad={() => url && setLoaded(true)} />
+        <iframe title={title} src={url || undefined} className={className} style={style} onLoad={() => { if (url) { setLoaded(true); onReady?.(); } }} />
     </>;
 }
 
-/** `children`: a heading and text to stand above the page switch, beside the phone on a wide screen. */
-export default function LiveDemo({ children }: { children?: React.ReactNode }) {
+/** `children`: a heading and text to stand above the page switch, beside the phone on a wide screen.
+    `preview`: opens in the new design and adds the Memory Card. It asks until one page has loaded: the hub remembers the
+    switch, and asking again would undo a visitor's tap on Preview. */
+export default function LiveDemo({ children, preview = false }: { children?: React.ReactNode; preview?: boolean }) {
     const body = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
     const phoneScreen = useRef<HTMLDivElement>(null), deskScreen = useRef<HTMLDivElement>(null);
     const reduced = useReduced();
     const started = useSeen(stage, '400px 0px');
     const [page, setPage] = useState('');
     const [device, setDevice] = useState<Device>('phone');
+    const [ask, setAsk] = useState(preview), told = useRef(false);
+    const ready = () => { told.current = true; }, again = () => setAsk(preview && !told.current);
+    const open = (p: string) => { if (p !== page) again(); setPage(p); };
     const [scale, setScale] = useState({ phone: 1, desk: 1 });
     const [out, setOut] = useState(false);
     const asked = useStore(demoPage);
-    useEffect(() => { if (asked != null) { setPage(asked); demoPage.set(null); } }, [asked]);
+    useEffect(() => { if (asked != null) { open(asked); demoPage.set(null); } }, [asked]);
 
     const fit = () => setScale({
         phone: (phoneScreen.current?.clientWidth || PHONE_W) / PHONE_W,
@@ -63,14 +69,14 @@ export default function LiveDemo({ children }: { children?: React.ReactNode }) {
     const timer = useRef(0), from = useRef<{ top: number; h: number } | null>(null);
     const switchTo = (d: Device) => {
         if (d === device) return;
-        if (reduced) { setDevice(d); return; }
+        if (reduced) { again(); setDevice(d); return; }
         clearTimeout(timer.current);
         // The browser would scroll to keep content below in place while the demo resizes; hold the demo still instead
         document.documentElement.style.overflowAnchor = 'none';
         const el = body.current!;
         from.current = { top: el.getBoundingClientRect().top, h: el.offsetHeight };
         setOut(true);
-        timer.current = window.setTimeout(() => setDevice(d), 180);
+        timer.current = window.setTimeout(() => { again(); setDevice(d); }, 180);
     };
     useLayoutEffect(() => {
         const el = body.current, f = from.current;
@@ -85,26 +91,26 @@ export default function LiveDemo({ children }: { children?: React.ReactNode }) {
         timer.current = window.setTimeout(() => { Object.assign(el.style, { height: '', overflow: '', transition: '' }); document.documentElement.style.overflowAnchor = ''; }, 520);
     }, [device]);
 
-    const url = HUB + page;
-    const label = url.replace(/^https:\/\//, '').replace(/\/$/, '');
+    const url = HUB + page + (ask ? '?preview=1' : '');
+    const label = (HUB + page).replace(/^https:\/\//, '').replace(/\/$/, '');
     return (
         <div className={'demo-body' + (device === 'phone' ? ' is-phone' : '') + (out ? ' out' : '')} ref={body}>
             <div className="demo-bar">
                 {children && <div className="demo-intro">{children}</div>}
-                <Pills label="Page" items={PAGES} value={page} onChange={setPage} />
+                <Pills label="Page" items={preview ? PAGES_NEW : PAGES} value={page} onChange={open} />
                 <Pills label="Device" className="seg" items={DEVICES} value={device} onChange={switchTo} />
             </div>
             <div className="demo-stage" ref={stage}>
                 <div className="halo" />
                 <div className="phone demo-phone" hidden={device !== 'phone'}>
                     <div className="screen" ref={phoneScreen}>
-                        <Frame url={started && device === 'phone' ? url : ''} title="Live Savepoint hub, phone view" style={{ transform: `scale(${scale.phone})` }} />
+                        <Frame url={started && device === 'phone' ? url : ''} title="Live Savepoint hub, phone view" style={{ transform: `scale(${scale.phone})` }} onReady={ready} />
                     </div>
                 </div>
                 <div className="browser demo-desk" hidden={device !== 'desktop'}>
                     <div className="bar"><i /><i /><i /><span>{label}</span></div>
                     <div className="screen" ref={deskScreen} style={{ aspectRatio: `${DESK_W} / ${DESK_H}` }}>
-                        <Frame url={started && device === 'desktop' ? url : ''} title="Live Savepoint hub, desktop view" style={{ transform: `scale(${scale.desk})` }} />
+                        <Frame url={started && device === 'desktop' ? url : ''} title="Live Savepoint hub, desktop view" style={{ transform: `scale(${scale.desk})` }} onReady={ready} />
                     </div>
                 </div>
             </div>

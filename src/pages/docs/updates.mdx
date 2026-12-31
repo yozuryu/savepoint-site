@@ -7,6 +7,10 @@ heading: Getting updates
 lede: "Your copy is yours, so updates from the template arrive when you merge them."
 ---
 
-<div class="codebox"><pre><span class="k">git remote add</span> template https://github.com/yozuryu/savepoint.git{'\n'}<span class="k">git fetch</span> template{'\n'}<span class="k">git merge</span> template/main --allow-unrelated-histories   <span class="c"># first time; later just git merge template/main</span></pre></div>
+<div class="codebox"><pre><span class="k">git remote add</span> template {'https://github.com/yozuryu/savepoint.git'}{'\n'}<span class="k">git fetch</span> template{'\n'}<span class="k">git merge</span> template/main {'--allow-unrelated-histories'}   <span class="c"># first time; later just git merge template/main</span></pre></div>
 
 <p class="muted">When Git reports conflicts in your config or series files, keep your own version.</p>
+
+## Try the new design
+
+The new design (v27) comes with the update and stays off until you want it: tap **Preview** at the top of your hub, and again to go back. To open it for someone else, add `?preview=1` to any address of your site.

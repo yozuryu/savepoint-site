@@ -1,13 +1,13 @@
 ---
 // Savepoint v27: the new design (the hub's Preview build) beside the old one. Shots and clips are of the author's own
-// hub, 28 Dec 2026, with the names of ending achievements blurred. RetroAchievements leaves out the three newest games, and
+// hub, 28 and 31 Dec 2026, with the names of ending achievements blurred. RetroAchievements leaves out the five newest games, and
 // the phone's Completions is as of May 2025, so each opens on a game with good art.
 import { getImage, Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
 import Compare from '../components/Compare';
 import LiveDemo from '../components/LiveDemo';
-import { TEMPLATE } from '../lib/hub';
+import { HUB, TEMPLATE } from '../lib/hub';
 import '../styles/home.css';
 import '../styles/flat.css';
 import '../styles/v27.css';
@@ -26,13 +26,14 @@ const SGDB = (id: string, thumb = false) => `https://cdn2.steamgriddb.com/${thum
 // The row's small pictures: crops of Steam's own art, and SteamGridDB's thumbnail by link (their terms don't allow copies)
 const ART: Record<string, string> = { ra: SGDB('1d60e7b563919b58c33441f825b64bd1', true) };
 const PAGES: [string, string, string[]][] = [
-    ['hub', 'Hub', ['The game you\'re playing fills the top, with its logo, time and progress.', 'Your other games wait in a row under it. Tap one and it takes over.', 'Next up and the backlog show each game\'s own art.']],
+    ['hub', 'Hub', ['The game you\'re playing fills the top, with its logo, time and progress.', 'Your other games wait in a row under it. Tap one and it takes over.', 'Next up and the backlog show each game\'s own art, with a card for each console.']],
     ['ra', 'RetroAchievements', ['Opens on the game you played last.', 'Four plain numbers take the place of a stack of boxes.', 'Recent games sit on a shelf you can swipe.']],
     ['lib', 'Steam library', ['Recent and Progress are one Library now.', 'Covers come first. The list is still one tap away.', 'The game closest to done leads.']],
     ['act', 'Activity', ['The last 14 days lead the page: one big number and a bar for each day.', 'A big date and the game\'s banner make each day easy to find.', 'Sessions keep their place on the 24-hour line.']],
     ['cmp', 'Completions', ['A finished game opens the page.', 'Every year is one tap away.', 'Tap any other game and it takes the big spot.']],
     ['an', 'Analytics', ['Hours and unlocks up front, over the game you played most.', 'Six weekly columns in place of thirty thin bars.', 'Tap a column to see what you played that week.']],
     ['ser', 'Series', ['The series you played last leads, with its games in a row.', 'Shorter cards, with the percentage where you can see it.', 'Sub-series are named right on the card.']],
+    ['mc', 'Memory Card', ['A real card in a slot, with the other years beside it.', 'Every day of the year is a block. The brighter it is, the more you unlocked.', 'What you played, finished and found rarest sit in one list of saves.']],
     ['game', 'Game page', ['The game\'s own art and logo, where a small banner used to be.', 'The numbers sit on one line, out of their boxes.', 'Achievements are a clean list with bigger text.']],
 ];
 const pages = await Promise.all(PAGES.map(async ([id, label, points]) => {
@@ -49,12 +50,24 @@ const CLIPS = [
     ['shrink', 'Headers fold as you read', 'A game\'s art shrinks to a slim bar, so the achievements get the whole screen.', 'A game page: scrolling folds the big art into a slim bar with the name and progress'],
     ['pull', 'Pull down for new saves', 'The save crystal comes together, checks, and tells you what it found.', 'Pulling a page down: the save crystal assembles, checks for new data and the page slides back'],
 ];
+// The recap's parts, one Instagram story each, as the author's 2026 was cut on 31 Dec; and one share picture from five of
+// the years, each in its year's colour [year, width / height, what it shows]
+const PARTS = [['year', 'The year'], ['top', 'Most played'], ['done', 'Finished'], ['blocks', 'Moments'], ['when', 'When you play'], ['rare', 'Rarest']];
+const CARDS: [number, number, string][] = [
+    [2017, 9 / 16, 'the card, its numbers and a block for every day'],
+    [2019, 4 / 5, 'the rarest unlock, with how many players have it'],
+    [2016, 1200 / 630, 'the card beside its numbers, in the wide shape'],
+    [2023, 9 / 16, 'the five games with the most unlocks'],
+    [2020, 4 / 5, 'the card and its numbers, in the post shape'],
+];
 const ALSO = [
     ['Art for games that never had any', 'Pick key art, covers and logos from SteamGridDB in the admin panel.'],
     ['Days in a row', 'Played the same game three days running? The log says so.'],
     ['Comebacks', 'Games you returned to show how long you were away.'],
     ['It checks when you come back', 'Open the app again after a while and it looks for new saves by itself.'],
     ['Filters you can hit', 'Filters, search and dropdowns are taller and match on every page.'],
+    ['New versions say hello', 'Pull the page down on a phone, or click the logo on a computer, and the new version is in.'],
+    ['A link straight to the new design', 'Add ?preview=1 to any address before you share it, and it opens in v27.'],
     ['Nothing pops in', 'Pictures and lists fade in, bars grow, and buttons give under your finger.'],
 ];
 const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>';
@@ -71,12 +84,41 @@ const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             <p class="lede">Every page now opens on something you've played. Drag the line across your screen to see what changed.</p>
             <div class="cta">
                 <a class="btn btn-primary" href="#try">Try it live</a>
-                <a class="btn btn-ghost" href="#better">What got better</a>
+                <a class="btn btn-ghost" href="#memory-card">What got better</a>
             </div>
         </div></div>
     </section>
 
     <Compare client:load pages={pages} />
+
+    <section class="v27-s mcard" id="memory-card">
+        <div class="wrap reveal"><h2>Your year on a memory card</h2><p class="sub">Open Memory Card and it starts up like a console. The card drops into its slot, and your year is read back one day at a time.</p></div>
+        <div class="boot reveal">{[['d', 1920, 912], ['p', 720, 1280]].map(([k, w, h]) =>
+            <video class={`b-${k}`} src={`${base}assets/v27/boot-${k}.mp4`} poster={`${base}assets/v27/boot-${k}.webp`} width={w} height={h} muted loop playsinline preload="none"
+                aria-label="Memory Card starting up: a pixel scene is taken into the logo, the 2026 card drops into its slot and the year's days light up one by one"></video>)}</div>
+        <div class="wrap"><ul class="pts">
+            <li>Four start-ups, picked at random. Turn the sound on if you like.</li>
+            <li>Take the card out and slide to any other year.</li>
+            <li>Autosaves keep your longest break, best streak and biggest day.</li>
+        </ul></div>
+
+        <div class="wrap reveal mc-h"><h2>Post it one story at a time</h2><p class="sub">The recap comes in parts that each fit an Instagram story. Share one, or the whole film.</p></div>
+        <div class="parts" role="group" aria-label="Parts of the recap">{PARTS.map(([id, name]) =>
+            <button type="button" aria-label={`Play ${name}`}><span class="v"><video src={`${base}assets/v27/part-${id}.mp4`} poster={`${base}assets/v27/part-${id}.webp`} width="540" height="960" muted playsinline preload="none"></video><i></i></span>{name}</button>)}</div>
+
+        <div class="wrap reveal mc-h"><h2>Every year has its own colour</h2><p class="sub">It comes from the art of your top game, and it colours the card, the recap and the pictures you share.</p></div>
+        <div class="years">{CARDS.map(([y, r, what]) => <div style={`--r:${r}`}><Image src={shot('mc-' + y)} alt={`Share picture of ${y}: ${what}`} widths={r > 1 ? [700, 1200] : [360, 720]} sizes={`(max-width: 900px) ${Math.round(380 * r)}px, ${Math.round(21 * r)}vw`} /></div>)}</div>
+        <div class="wrap"><a class="btn btn-primary" href={HUB + 'memory-card/?preview=1'} target="_blank" rel="noopener">Open this Memory Card</a></div>
+    </section>
+
+    <section class="v27-s blog">
+        <div class="wrap reveal"><h2>A backlog you can size up</h2><p class="sub">Every game is a piece of its own art, and longer games get bigger pieces. RetroAchievements now has a backlog too.</p></div>
+        <div class="bl">{[['steam', 'Steam'], ['ra', 'RetroAchievements']].map(([id, name]) => <div class="reveal">
+            <h3><img src={icon(`icon-${id}.png`)} alt="" width="26" height="26" />{name}</h3>
+            <Image class="bl-d" src={shot('d-bl-' + id)} alt={`The ${name} backlog: games in the order to play them, each as wide as it is long`} widths={[1100, 1600, 2400]} sizes="94vw" />
+            <Image class="bl-p" src={shot('p-bl-' + id)} alt={`The ${name} backlog on a phone: games in the order to play them, taller when they are longer`} widths={[418, 836]} sizes="86vw" />
+        </div>)}</div>
+    </section>
 
     <section class="v27-s" id="better">
         <div class="wrap reveal"><h2>Every console opens on a game</h2><p class="sub">The top of each page used to be your name and a row of numbers.</p></div>
@@ -119,9 +161,9 @@ const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
     <section class="v27-try" id="try">
         <div class="v27-bg"><img src={STEAM(388800)} alt="" loading="lazy" /></div>
-        <div class="wrap"><LiveDemo client:visible>
+        <div class="wrap"><LiveDemo client:visible preview>
             <h2>Flip the switch yourself</h2>
-            <p>This is a real hub, running live. Tap <span class="pv-btn"><Fragment set:html={flask} />Preview</span> at the top of it to turn v27 on, then open any page. Tap it again to go back.</p>
+            <p>This is a real hub, running live in v27. Open any page, or tap <span class="pv-btn"><Fragment set:html={flask} />Preview</span> at the top of the hub to see the old design. Tap it again to come back.</p>
         </LiveDemo></div>
     </section>
 
@@ -134,8 +176,9 @@ const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 <script>
     // Clips play only while they're on screen; under reduced motion they wait for a tap
-    const clips = document.querySelectorAll<HTMLVideoElement>('.clips video');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) clips.forEach(v => (v.controls = true));
+    const clips = document.querySelectorAll<HTMLVideoElement>('.clips video, .boot video');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) clips.forEach(v => (v.controls = true));
     else {
         const io = new IntersectionObserver(es => es.forEach(e => {
             const v = e.target as HTMLVideoElement;
@@ -143,4 +186,26 @@ const flask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         }), { threshold: .35 });
         clips.forEach(v => io.observe(v));
     }
+
+    // The recap's parts take turns like stories: the next starts when one ends, a tap picks another. Only while on screen
+    const parts = [...document.querySelectorAll<HTMLButtonElement>('.parts button')], film = (b: Element) => b.querySelector('video')!;
+    let now = 0, seen = false, tapped = false;
+    const row = parts[0].parentElement!;
+    const play = (n: number) => {
+        parts.forEach((b, i) => { const v = film(b); b.classList.toggle('on', i === n); if (i !== n) { v.pause(); if (v.currentTime) v.load(); } });
+        now = n;
+        film(parts[n]).play().catch(() => {});
+        if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: parts[n].offsetLeft - (row.clientWidth - parts[n].offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
+    };
+    parts.forEach((b, i) => {
+        const v = film(b);
+        b.addEventListener('click', () => { tapped = true; if (i !== now || v.paused) play(i); else v.pause(); });
+        v.addEventListener('timeupdate', () => b.style.setProperty('--p', String(v.currentTime / (v.duration || 1))));
+        v.addEventListener('ended', () => { if (seen && !still) play((i + 1) % parts.length); });
+    });
+    new IntersectionObserver(([e]) => {
+        seen = e.isIntersecting;
+        if (!seen) film(parts[now]).pause();
+        else if (!still || tapped) play(now);
+    }, { threshold: .5 }).observe(row);
 </script>
